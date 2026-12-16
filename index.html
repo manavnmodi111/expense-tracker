@@ -27,7 +27,32 @@ h1{font-size:28px;margin:6px 2px 14px;letter-spacing:-.5px}
 .crow{padding:9px 0}.amt{font-weight:600;white-space:nowrap}.pos{color:var(--good)}.neg{color:var(--bad)}
 .donut{width:96px;height:96px;border-radius:50%;position:relative;flex:none}.donut::after{content:"";position:absolute;inset:16px;border-radius:50%;background:var(--card)}
 .item{display:flex;gap:12px;align-items:center;padding:10px 0;width:100%;background:none;border:0;border-top:1px solid var(--line);color:inherit;text-align:left;font:inherit}
-.swp{position:relative;overflow:hidden;border-top:1px solid var(--line)}.swp .sa{position:absolute;right:0;top:0;bottom:0;width:150px;display:flex}.swp .sa button{flex:1;border:0;color:#fff;font:600 15px system-ui,sans-serif}.swp .sa .e{background:#0a84ff}.swp .sa .d{background:#ff3b30}.swp .sin{position:relative;background:var(--card);touch-action:pan-y;transition:transform .22s ease}.swp.drag .sin{transition:none}.swp .item{border-top:0}.toast button{background:none;border:0;color:inherit;font:inherit;font-weight:700;margin-left:12px;text-decoration:underline}.list>:first-child{border-top:0}.irow{display:flex;align-items:center;border-top:1px solid var(--line)}.irow .item{border-top:0}.plus{flex:none;width:40px;height:40px;border-radius:13px;border:0;background:var(--chip);color:var(--ink);font-size:20px;margin-left:4px}
+.swp{position:relative;overflow:hidden;border-top:1px solid var(--line)}.swp .sa{position:absolute;right:0;top:0;bottom:0;width:150px;display:flex}.swp .sa button{flex:1;border:0;color:#fff;font:600 15px system-ui,sans-serif}.swp .sa .e{background:#0a84ff}.swp .sa .d{background:#ff3b30}.swp .sin{position:relative;background:var(--card);touch-action:pan-y;transition:transform .22s ease}.swp.drag .sin{transition:none}.swp .item{border-top:0}.toast button{background:none;border:0;color:inherit;font:inherit;font-weight:700;margin-left:12px;text-decoration:underline}
+/* smooth, app-like motion */
+*{-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+button,.item,.tile,.addb,.plus{touch-action:manipulation;-webkit-user-select:none;user-select:none;transition:transform .14s cubic-bezier(.2,.8,.2,1),background-color .18s ease,box-shadow .18s ease,opacity .18s ease,filter .18s ease,color .18s ease}
+button:active:not(.x){transform:scale(.96)}
+.btn:active,.addb:active{transform:scale(.97);filter:brightness(.94)}
+.item:active{background:var(--chip);transform:none}
+.tabs button{transition:background-color .25s ease,color .25s ease,transform .14s cubic-bezier(.2,.8,.2,1)}
+input,select,textarea{transition:border-color .18s ease,box-shadow .18s ease}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 22%,transparent)}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes sheetin{from{opacity:0;transform:translateY(26px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes pop{0%{opacity:0;transform:translateY(12px) scale(.94)}60%{transform:translateY(-2px) scale(1.02)}100%{opacity:1;transform:none}}
+@keyframes grow{from{width:0}}
+@keyframes spinin{from{transform:rotate(-90deg)}to{transform:none}}
+.page{animation:sheetin .32s cubic-bezier(.2,.9,.25,1)}
+.toast{animation:pop .36s cubic-bezier(.2,.9,.25,1)}
+#app.in>:not(.tabs){animation:rise .42s cubic-bezier(.2,.9,.25,1) both}
+#app.in>:nth-child(3){animation-delay:.04s}#app.in>:nth-child(4){animation-delay:.08s}#app.in>:nth-child(5){animation-delay:.12s}#app.in>:nth-child(6){animation-delay:.16s}#app.in>:nth-child(n+7){animation-delay:.2s}
+#app.in .bar i{animation:grow .7s .15s cubic-bezier(.2,.9,.25,1) both}
+#app.in .donut{animation:spinin .7s cubic-bezier(.2,.9,.25,1) both}
+.swp.gone{transition:height .26s cubic-bezier(.2,.8,.2,1),opacity .2s ease;height:0!important;opacity:0;border-top-width:0}
+.swp .sin{will-change:transform}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.list>:first-child{border-top:0}.irow{display:flex;align-items:center;border-top:1px solid var(--line)}.irow .item{border-top:0}.plus{flex:none;width:40px;height:40px;border-radius:13px;border:0;background:var(--chip);color:var(--ink);font-size:20px;margin-left:4px}
 .dh{font-size:13px;color:var(--mut);margin:14px 0 2px;font-weight:600}
 .tabs{display:flex;gap:6px;background:var(--card);border-radius:18px;padding:5px;margin-bottom:14px;box-shadow:var(--sh)}
 .tabs button{flex:1;height:46px;border:0;border-radius:14px;background:none;color:var(--mut);font:inherit;font-size:14px;font-weight:600}
@@ -94,7 +119,8 @@ function saveLocal(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.string
 function save(){saveLocal();schedSync()}
 function toast(m,undo){const t=document.createElement("span");t.className="toast";t.textContent=m;if(undo){const b=document.createElement("button");b.textContent="Undo";b.onclick=()=>{t.remove();undo()};t.appendChild(b)}const h=$("#tt");h.innerHTML="";h.appendChild(t);setTimeout(()=>{if(t.parentNode)t.remove()},undo?5000:2200)}
 const swipe=(key,inner)=>'<div class="swp" data-sw="'+esc(key)+'"><div class="sa"><button class="e" data-edit="'+esc(key)+'">Edit</button><button class="d" data-rm="'+esc(key)+'">Delete</button></div><div class="sin">'+inner+'</div></div>'
-function shift(d){const p=month.split("-").map(Number);month=ym(new Date(p[0],p[1]-1+d,1));render()}
+let anim=false;const lastBig={};
+function shift(d){const p=month.split("-").map(Number);month=ym(new Date(p[0],p[1]-1+d,1));anim=true;render()}
 const monthLabel=()=>{const p=month.split("-").map(Number);return new Date(p[0],p[1]-1,1).toLocaleString("en-IN",{month:"long",year:"numeric"})};
 
 function renderExp(){
@@ -135,7 +161,10 @@ function render(){
  const add=tab==="bak"?"":'<button class="addb" data-add="1">＋ Add '+(tab==="inv"?"investment":"expense")+'</button>';
  const cut=h.indexOf('<div class="card hero">'),endHero=cut<0?-1:h.indexOf('</div></div>',cut)+12;
  if(endHero>11)h=h.slice(0,endHero)+add+h.slice(endHero);else h+=add;
- $("#app").innerHTML='<div class="tabs">'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(t[0]===tab?"on":"")+'">'+t[1]+'</button>').join("")+'</div>'+h}
+ $("#app").innerHTML='<div class="tabs">'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(t[0]===tab?"on":"")+'">'+t[1]+'</button>').join("")+'</div>'+h;
+ const app=$("#app");if(anim){anim=false;app.classList.remove("in");void app.offsetWidth;app.classList.add("in");clearTimeout(app._t);app._t=setTimeout(()=>app.classList.remove("in"),900)}
+ const b=app.querySelector(".big");if(b){const to=parseFloat(b.textContent.replace(/[^0-9.-]/g,""))||0,k=tab,from=lastBig[k];lastBig[k]=to;
+  if(from!==undefined&&from!==to&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)){const t0=performance.now(),D=550;const step=t=>{const p=Math.min(1,(t-t0)/D),e=1-Math.pow(1-p,3);if(!b.isConnected)return;b.textContent=inr(Math.round((from+(to-from)*e)*100)/100);if(p<1)requestAnimationFrame(step)};requestAnimationFrame(step)}}}
 
 function sheet(html){$("#modal").innerHTML='<div class="page">'+html+'</div>';$("#app").hidden=true;window.scrollTo(0,0)}
 function closeSheet(){$("#modal").innerHTML="";$("#app").hidden=false}
@@ -268,10 +297,11 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 document.addEventListener("click",e=>{
  if(e.target.closest("#modal"))return;
  if(e.target.closest("[data-add]")){form(tab==="inv"?"i":"e");return}
- const t=e.target.closest(".tabs [data-t]");if(t){tab=t.dataset.t;render();return}
+ const t=e.target.closest(".tabs [data-t]");if(t){if(tab!==t.dataset.t){tab=t.dataset.t;anim=true;render()}return}
  const tp=e.target.closest("[data-top]");if(tp){topup(tp.dataset.top);return}
  const ed=e.target.closest("[data-edit]");if(ed){const p=ed.dataset.edit.split(":"),k=p[0],i=p.slice(1).join(":");form(k,(k==="e"?db.expenses:db.invest).find(r=>r.id===i));return}
- const rm=e.target.closest("[data-rm]");if(rm){const k=rm.dataset.rm,t=k[0],id=k.slice(2),L=t==="e"?db.expenses:db.invest,r=L.find(z=>z.id===id);if(r){const i=L.indexOf(r);L.splice(i,1);db.tomb.push({k,u:Date.now()});save();render();toast("Deleted",()=>{L.splice(Math.min(i,L.length),0,{...r,u:Date.now()});db.tomb=db.tomb.filter(z=>z.k!==k);save();render()})}return}
+ const rm=e.target.closest("[data-rm]");if(rm){const k=rm.dataset.rm,t=k[0],id=k.slice(2),L=t==="e"?db.expenses:db.invest,r=L.find(z=>z.id===id);if(r){const row=rm.closest(".swp"),go=()=>{const i=L.indexOf(r);if(i<0)return;L.splice(i,1);db.tomb.push({k,u:Date.now()});save();render();toast("Deleted",()=>{L.splice(Math.min(i,L.length),0,{...r,u:Date.now()});db.tomb=db.tomb.filter(z=>z.k!==k);save();anim=true;render()})};
+   if(row&&!(window.matchMedia&&matchMedia("(prefers-reduced-motion:reduce)").matches)){row.style.height=row.offsetHeight+"px";void row.offsetHeight;row.classList.add("gone");setTimeout(go,240)}else go()}return}
  const dl=e.target.closest("[data-del]");if(dl){const p=dl.dataset.del.split(":"),k=p[0],nm=p.slice(1).join(":");
   if(db[k].length<=1)return toast("Keep at least one");confirmBox("Delete “"+nm+"”? Existing entries keep the name.",()=>{db[k]=db[k].filter(m=>m.n!==nm);db.tomb.push({k:(k==="cats"?"c:":"t:")+nm,u:Date.now()});save();render()});return}
  const a=e.target.closest("[data-a]");if(!a)return;const v=a.dataset.a;
