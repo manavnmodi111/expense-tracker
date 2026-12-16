@@ -123,11 +123,11 @@ function renderInv(){
 
 function metaList(key,title){return '<div class="card"><b>'+title+'</b><div class="list">'+db[key].map(m=>'<div class="irow"><span class="item">'+icon(m)+'<span class="sp"><div>'+esc(m.n)+'</div></span></span><button class="x" data-del="'+key+':'+esc(m.n)+'" aria-label="Delete '+esc(m.n)+'">✕</button></div>').join("")+'</div><p class="mut">Add new ones with the “New” tile when logging.</p></div>'}
 function syncCard(){return auth?'<div class="card"><b>Cloud sync</b><p class="mut">Signed in as '+esc(auth.email)+'. Changes sync automatically when you are online.</p><p class="mut" id="sst">'+esc(syncMsg)+'</p><div class="btns"><button class="btn" data-a="syncnow">Sync now</button><button class="btn q" data-a="signout">Sign out</button></div></div>':'<div class="card"><b>Cloud sync</b><p class="mut">Sign in to back up your data and use it on other devices. Works offline and syncs when you are online.</p><label>Email</label><input id="em" type="email" autocomplete="username" inputmode="email" autocapitalize="off"><label>Password (6+ characters)</label><input id="pw" type="password" autocomplete="current-password"><div class="btns"><button class="btn q" data-a="signup">Create account</button><button class="btn" data-a="signin">Sign in</button></div><p class="mut" id="sst">'+esc(syncMsg)+'</p></div>'}
-function renderBak(){return syncCard()+'<div class="card"><b>Your data stays on this device.</b><p class="mut">'+db.expenses.length+' expenses and '+db.invest.length+' investments saved offline. Back up now and then, because clearing browser data erases it.</p><div class="btns"><button class="btn" data-a="expjson">Export JSON</button><button class="btn q" data-a="expcsv">Export CSV</button></div></div>'
+function renderBak(){return syncCard()+'<div class="card"><b>'+(auth?"Synced to your account.":"Your data stays on this device.")+'</b><p class="mut">'+db.expenses.length+' expenses and '+db.invest.length+' investments saved offline.'+(auth?" Your cloud copy is the backup. Export is optional.":" Back up now and then, because clearing browser data erases it.")+'</p><div class="btns"><button class="btn" data-a="expjson">Export JSON</button><button class="btn q" data-a="expcsv">Export CSV</button></div></div>'
  +metaList("cats","Expense categories")+metaList("types","Investment types")
  +'<div class="card"><b>Restore from JSON</b><p class="mut">Paste a backup below. This replaces everything currently saved.</p><textarea id="imp" placeholder="Paste backup JSON"></textarea><div class="btns"><button class="btn q" data-a="imp">Restore</button><button class="btn d" data-a="wipe">Erase entries</button></div></div>'}
 
-function bkStale(){try{if(!db.expenses.length&&!db.invest.length)return false;const t=+localStorage.getItem("ledger.bk")||0;return Date.now()-t>14*864e5}catch(e){return false}}
+function bkStale(){try{if(auth)return false;if(!db.expenses.length&&!db.invest.length)return false;const t=+localStorage.getItem("ledger.bk")||0;return Date.now()-t>14*864e5}catch(e){return false}}
 function render(){
  let h=canSave?(bkStale()?'<div class="warn">No backup in over 2 weeks. <button class="x" style="width:auto;padding:0 10px" data-a="gobak">Back up now</button></div>':""):'<div class="warn">Saving is blocked in this browser, so entries will be lost when you leave.</div>';
  h+=tab==="exp"?renderExp():tab==="inv"?renderInv():renderBak();
@@ -243,7 +243,7 @@ async function sync(){if(!auth)return;if(syncing){again=true;return}syncing=true
   const out=collect(st.pushed||0);
   for(let i=0;i<out.length;i+=200){const r=await api("/rest/v1/ledger_items?on_conflict=user_id,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(out.slice(i,i+200))},tk);if(!r.ok)throw new Error("push "+r.status+" "+(await r.text()).slice(0,100))}
   db.tomb=db.tomb.filter(t=>t.u>start);saveLocal();sset({pushed:start});
-  syncMsg="Synced "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})}
+  try{localStorage.setItem("ledger.bk",String(Date.now()))}catch(e){}syncMsg="Synced "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})}
  catch(e){const m=String(e.message);syncMsg=m==="signed-out"?"Signed out. Please sign in again.":/^(pull|push)/.test(m)?"Sync error: "+m:"Offline. Will sync when you are back online."
   if(m==="signed-out"&&tab==="bak"&&!$("#modal").innerHTML)render()}
  finally{syncing=false;paint();if(again){again=false;setTimeout(sync,300)}}}
