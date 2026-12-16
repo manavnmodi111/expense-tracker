@@ -78,18 +78,20 @@ const METH=[["UPI","📲"],["Cash","💵"],["Card","💳"],["Bank","🏦"]];
 const SW=["#f97316","#3b82f6","#eab308","#ec4899","#8b5cf6","#ef4444","#14b8a6","#16a34a","#0ea5e9","#64748b"];
 const EMO="🍔 ☕ 🛒 🚕 ⛽ 🏠 💡 📱 🎬 🎮 ✈️ 🏥 💊 🎓 🎁 👕 🐶 💼 📈 🪙 🏦 💰 🔁 🌱".split(" ");
 const clone=a=>a.map(x=>({...x}));
-const cleanMeta=(a,def)=>{const r=(Array.isArray(a)?a:[]).filter(x=>x&&x.n).map(x=>({n:String(x.n).slice(0,24),i:Array.from(String(x.i||"🏷️")).slice(0,2).join(""),c:hex(x.c)}));return r.length?r:clone(def)};
-const cleanE=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==="object").map(x=>({id:String(x.id||uid()),amt:num(x.amt),cat:String(x.cat||"Other").slice(0,24),method:String(x.method||"UPI").slice(0,20),note:String(x.note||"").slice(0,120),date:isDate(x.date)?x.date:ymd(new Date())}));
-const cleanI=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==="object").map(x=>({id:String(x.id||uid()),name:String(x.name||"Untitled").slice(0,60),type:String(x.type||"Other").slice(0,24),invested:num(x.invested),value:num(x.value),date:isDate(x.date)?x.date:ymd(new Date()),hist:(Array.isArray(x.hist)?x.hist:[]).filter(h=>h&&isDate(h.d)).map(h=>({d:h.d,a:num(h.a)}))}));
+const cleanMeta=(a,def)=>{const r=(Array.isArray(a)?a:[]).filter(x=>x&&x.n).map(x=>({n:String(x.n).slice(0,24),i:Array.from(String(x.i||"🏷️")).slice(0,2).join(""),c:hex(x.c),u:num(x.u)||1}));return r.length?r:clone(def)};
+const cleanE=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==="object").map(x=>({id:String(x.id||uid()),amt:num(x.amt),cat:String(x.cat||"Other").slice(0,24),method:String(x.method||"UPI").slice(0,20),note:String(x.note||"").slice(0,120),date:isDate(x.date)?x.date:ymd(new Date()),u:num(x.u)||1}));
+const cleanI=a=>(Array.isArray(a)?a:[]).filter(x=>x&&typeof x==="object").map(x=>({id:String(x.id||uid()),name:String(x.name||"Untitled").slice(0,60),type:String(x.type||"Other").slice(0,24),invested:num(x.invested),value:num(x.value),date:isDate(x.date)?x.date:ymd(new Date()),hist:(Array.isArray(x.hist)?x.hist:[]).filter(h=>h&&isDate(h.d)).map(h=>({d:h.d,a:num(h.a)})),u:num(x.u)||1}));
+const cleanT=a=>(Array.isArray(a)?a:[]).filter(t=>t&&typeof t.k==="string"&&/^[eict]:/.test(t.k)).map(t=>({k:t.k.slice(0,80),u:num(t.u)||1}));
 const meta=(list,n)=>list.find(x=>x.n===n)||{n,i:"🏷️",c:"#64748b"};
 const sumBy=(a,f,k)=>{const o={};a.forEach(x=>{o[f(x)]=(o[f(x)]||0)+k(x)});return Object.entries(o).sort((p,q)=>q[1]-p[1])};
 const icon=m=>'<span class="ic" style="background:'+m.c+'26">'+esc(m.i)+'</span>';
 const donut=(items,total)=>{let acc=0;const st=total>0?items.map(([,v,c])=>{const a=acc/total*100;acc+=v;return c+" "+a+"% "+acc/total*100+"%"}).join(","):"var(--chip) 0 100%";return '<div class="donut" style="background:conic-gradient('+st+')" role="img" aria-label="Spending split"></div>'};
 
-let db={expenses:[],invest:[],cats:clone(DC),types:clone(DT)},canSave=true,tab="exp",month=ym(new Date());
+let db={expenses:[],invest:[],cats:clone(DC),types:clone(DT),tomb:[]},canSave=true,tab="exp",month=ym(new Date());
 
-function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);db={expenses:cleanE(o.expenses),invest:cleanI(o.invest),cats:cleanMeta(o.cats,DC),types:cleanMeta(o.types,DT)}}localStorage.setItem(KEY+".t","1");localStorage.removeItem(KEY+".t")}catch(e){canSave=false}}
-function save(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){canSave=false;toast("Could not save on this device");render()}}
+function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);db={expenses:cleanE(o.expenses),invest:cleanI(o.invest),cats:cleanMeta(o.cats,DC),types:cleanMeta(o.types,DT),tomb:cleanT(o.tomb)}}localStorage.setItem(KEY+".t","1");localStorage.removeItem(KEY+".t")}catch(e){canSave=false}}
+function saveLocal(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){canSave=false;toast("Could not save on this device");render()}}
+function save(){saveLocal();schedSync()}
 function toast(m){const t=document.createElement("span");t.className="toast";t.textContent=m;const h=$("#tt");h.innerHTML="";h.appendChild(t);setTimeout(()=>{if(t.parentNode)t.remove()},2200)}
 function shift(d){const p=month.split("-").map(Number);month=ym(new Date(p[0],p[1]-1+d,1));render()}
 const monthLabel=()=>{const p=month.split("-").map(Number);return new Date(p[0],p[1]-1,1).toLocaleString("en-IN",{month:"long",year:"numeric"})};
@@ -119,7 +121,8 @@ function renderInv(){
  return h+'</div><p class="mut" style="text-align:center">Tap a holding to edit or delete it. ＋ adds money.</p>'}
 
 function metaList(key,title){return '<div class="card"><b>'+title+'</b><div class="list">'+db[key].map(m=>'<div class="irow"><span class="item">'+icon(m)+'<span class="sp"><div>'+esc(m.n)+'</div></span></span><button class="x" data-del="'+key+':'+esc(m.n)+'" aria-label="Delete '+esc(m.n)+'">✕</button></div>').join("")+'</div><p class="mut">Add new ones with the “New” tile when logging.</p></div>'}
-function renderBak(){return '<div class="card"><b>Your data stays on this device.</b><p class="mut">'+db.expenses.length+' expenses and '+db.invest.length+' investments saved offline. Back up now and then, because clearing browser data erases it.</p><div class="btns"><button class="btn" data-a="expjson">Export JSON</button><button class="btn q" data-a="expcsv">Export CSV</button></div></div>'
+function syncCard(){return auth?'<div class="card"><b>Cloud sync</b><p class="mut">Signed in as '+esc(auth.email)+'. Changes sync automatically when you are online.</p><p class="mut" id="sst">'+esc(syncMsg)+'</p><div class="btns"><button class="btn" data-a="syncnow">Sync now</button><button class="btn q" data-a="signout">Sign out</button></div></div>':'<div class="card"><b>Cloud sync</b><p class="mut">Sign in to back up your data and use it on other devices. Works offline and syncs when you are online.</p><label>Email</label><input id="em" type="email" autocomplete="username" inputmode="email" autocapitalize="off"><label>Password (6+ characters)</label><input id="pw" type="password" autocomplete="current-password"><div class="btns"><button class="btn q" data-a="signup">Create account</button><button class="btn" data-a="signin">Sign in</button></div><p class="mut" id="sst">'+esc(syncMsg)+'</p></div>'}
+function renderBak(){return syncCard()+'<div class="card"><b>Your data stays on this device.</b><p class="mut">'+db.expenses.length+' expenses and '+db.invest.length+' investments saved offline. Back up now and then, because clearing browser data erases it.</p><div class="btns"><button class="btn" data-a="expjson">Export JSON</button><button class="btn q" data-a="expcsv">Export CSV</button></div></div>'
  +metaList("cats","Expense categories")+metaList("types","Investment types")
  +'<div class="card"><b>Restore from JSON</b><p class="mut">Paste a backup below. This replaces everything currently saved.</p><textarea id="imp" placeholder="Paste backup JSON"></textarea><div class="btns"><button class="btn q" data-a="imp">Restore</button><button class="btn d" data-a="wipe">Erase entries</button></div></div>'}
 
@@ -151,7 +154,7 @@ function mountPicker(el,key,sel){
   else if(b.dataset.x){open=false;nm="";draw()}
   else if(b.dataset.ok){const name=(el.querySelector("#nn").value||"").trim();const typed=Array.from(el.querySelector("#ne").value.trim()).slice(0,2).join("")||ic;
    if(!name)return toast("Give it a name");if(db[key].some(m=>m.n.toLowerCase()===name.toLowerCase()))return toast("That name already exists");
-   db[key].push({n:name.slice(0,24),i:typed,c:col});save();sel=name.slice(0,24);open=false;nm="";draw()}};
+   db[key].push({n:name.slice(0,24),i:typed,c:col,u:Date.now()});save();sel=name.slice(0,24);open=false;nm="";draw()}};
  el.oninput=e=>{if(e.target.id==="ne")ic=e.target.value};
  draw();return{get:()=>sel}}
 
@@ -165,12 +168,12 @@ function form(kind,x){
  const pk=mountPicker($("#pk"),isE?"cats":"types",isE?x.cat:x.type);let method=x.method;
  if(isE)$("#mt").onclick=e=>{const b=e.target.closest("button");if(!b)return;method=b.dataset.v;$("#mt").querySelectorAll("button").forEach(k=>k.classList.toggle("on",k===b))};
  $("#cx").onclick=closeSheet;
- if(!n){$("#del").onclick=()=>confirmBox("Delete this entry?",()=>{const k=isE?"expenses":"invest";db[k]=db[k].filter(r=>r.id!==x.id);save();render()});if(!isE)$("#tp").onclick=()=>topup(x.id)}
+ if(!n){$("#del").onclick=()=>confirmBox("Delete this entry?",()=>{const k=isE?"expenses":"invest";db[k]=db[k].filter(r=>r.id!==x.id);db.tomb.push({k:(isE?"e:":"i:")+x.id,u:Date.now()});save();render()});if(!isE)$("#tp").onclick=()=>topup(x.id)}
  $("#ok").onclick=()=>{
-  if(isE){const a=num($("#f1").value);if(a<=0)return toast("Enter an amount");const r={id:x.id||uid(),amt:a,cat:pk.get(),method,note:$("#f2").value.trim().slice(0,120),date:$("#f3").value||ymd(new Date())};
+  if(isE){const a=num($("#f1").value);if(a<=0)return toast("Enter an amount");const r={id:x.id||uid(),amt:a,cat:pk.get(),method,note:$("#f2").value.trim().slice(0,120),date:$("#f3").value||ymd(new Date()),u:Date.now()};
    upsert(db.expenses,r);month=r.date.slice(0,7)}
   else{const nm=$("#f1").value.trim();if(!nm)return toast("Enter a name");const i=num($("#f2").value);if(i<=0)return toast("Enter amount invested");const v=$("#f3").value===""?i:num($("#f3").value);
-   upsert(db.invest,{id:x.id||uid(),name:nm.slice(0,60),type:pk.get(),invested:i,value:v,date:$("#f4").value||ymd(new Date()),hist:x.hist||[]})}
+   upsert(db.invest,{id:x.id||uid(),name:nm.slice(0,60),type:pk.get(),invested:i,value:v,date:$("#f4").value||ymd(new Date()),hist:x.hist||[],u:Date.now()})}
   save();closeSheet();render()};
 }
 
@@ -178,7 +181,7 @@ function topup(iid){const h=db.invest.find(r=>r.id===iid);if(!h)return;
  sheet('<b style="font-size:18px">Add money to '+esc(h.name)+'</b><p class="mut">Now invested '+inr(h.invested)+' · value '+inr(h.value)+'</p><label>Amount added (₹)</label><input id="t1" class="amtin" inputmode="decimal" placeholder="₹0"><label>New current value (optional)</label><input id="t2" inputmode="decimal" placeholder="Blank adds the same amount to value"><label>Date</label><input id="t3" type="date" value="'+ymd(new Date())+'"><div class="btns"><button class="btn q" id="cx">Cancel</button><button class="btn" id="ok">Add money</button></div>');
  $("#cx").onclick=closeSheet;
  $("#ok").onclick=()=>{const a=num($("#t1").value);if(a<=0)return toast("Enter an amount");const cv=$("#t2").value.trim();
-  h.invested+=a;h.value=cv!==""?num(cv):h.value+a;h.hist=(h.hist||[]).concat([{d:$("#t3").value||ymd(new Date()),a}]);save();closeSheet();render();toast("Added "+inr(a))};
+  h.invested+=a;h.value=cv!==""?num(cv):h.value+a;h.hist=(h.hist||[]).concat([{d:$("#t3").value||ymd(new Date()),a}]);h.u=Date.now();save();closeSheet();render();toast("Added "+inr(a))};
 }
 
 function confirmBox(msg,fn){sheet('<b style="font-size:18px">'+esc(msg)+'</b><div class="btns"><button class="btn q" id="cx">Cancel</button><button class="btn d" id="yes">Yes, continue</button></div>');$("#cx").onclick=closeSheet;$("#yes").onclick=()=>{closeSheet();fn()}}
@@ -189,6 +192,62 @@ function showOut(title,text,name){try{localStorage.setItem("ledger.bk",String(Da
 const q=v=>'"'+String(v).replace(/"/g,'""')+'"';
 const csv=()=>"Expenses\ndate,amount,category,paid via,note\n"+db.expenses.map(e=>[e.date,e.amt,q(e.cat),q(e.method),q(e.note)].join(",")).join("\n")+"\n\nInvestments\nname,type,invested,current value,date\n"+db.invest.map(x=>[q(x.name),q(x.type),x.invested,x.value,x.date].join(",")).join("\n");
 
+
+/* ---- cloud sync: Supabase REST + auth over fetch, offline-first, last-write-wins per entry ---- */
+const SBU="https://aprngttzlpdzqqfleccu.supabase.co",SBK="sb_publishable_bjcwv4p8uO-sqkmsHb32QQ_Coc086Yq",AK="ledger.auth",SK="ledger.sync";
+const KIND={e:"expense",i:"invest",c:"cat",t:"type"};
+let auth=null,syncing=false,again=false,syncMsg="",stimer=0;
+const readAuth=()=>{try{const a=JSON.parse(localStorage.getItem(AK));return a&&a.rt?a:null}catch(e){return null}};
+const writeAuth=a=>{try{a?localStorage.setItem(AK,JSON.stringify(a)):localStorage.removeItem(AK)}catch(e){}};
+const sget=()=>{try{return JSON.parse(localStorage.getItem(SK))||{}}catch(e){return{}}};
+const sset=o=>{try{localStorage.setItem(SK,JSON.stringify(o))}catch(e){}};
+const paint=()=>{const el=$("#sst");if(el)el.textContent=syncMsg};
+const api=(path,opt,tk)=>fetch(SBU+path,{...opt,headers:{apikey:SBK,"Content-Type":"application/json",...(tk?{Authorization:"Bearer "+tk}:{}),...((opt&&opt.headers)||{})}});
+function setSession(j){auth={at:j.access_token,rt:j.refresh_token,exp:Date.now()+(j.expires_in||3600)*1000,email:(j.user&&j.user.email)||(auth&&auth.email)||"",uid:(j.user&&j.user.id)||(auth&&auth.uid)||""};writeAuth(auth)}
+async function authCall(grant,body){const r=await api("/auth/v1/token?grant_type="+grant,{method:"POST",body:JSON.stringify(body)});const j=await r.json().catch(()=>({}));return{r,j}}
+async function token(){if(!auth)throw new Error("signed-out");if(auth.exp-60000>Date.now())return auth.at;
+ const x=await authCall("refresh_token",{refresh_token:auth.rt});
+ if(x.r.ok&&x.j.access_token){setSession(x.j);return auth.at}
+ if(x.r.status>=400&&x.r.status<500){auth=null;writeAuth(null);throw new Error("signed-out")}
+ throw new Error("network")}
+async function doAuth(mode){const email=$("#em").value.trim(),pw=$("#pw").value;if(!email||pw.length<6)return toast("Enter your email and a password of 6+ characters");
+ syncMsg="Working…";paint();
+ try{let r,j;if(mode==="signup"){r=await api("/auth/v1/signup",{method:"POST",body:JSON.stringify({email,password:pw})});j=await r.json().catch(()=>({}))}else{const x=await authCall("password",{email,password:pw});r=x.r;j=x.j}
+  if(!r.ok){syncMsg="";paint();return toast(j.msg||j.error_description||j.message||"Sign-in failed")}
+  if(!j.access_token){syncMsg="";paint();return toast("Check your email to confirm, then sign in")}
+  setSession(j);syncMsg="Signed in";render();sync()}
+ catch(e){syncMsg="";paint();toast("Can't reach the server. Are you online?")}}
+const iso=u=>new Date(u).toISOString();
+const keyOf=(p,x)=>p+":"+(p==="c"||p==="t"?x.n:x.id);
+const LISTS={e:"expenses",i:"invest",c:"cats",t:"types"};
+function collect(since){const out=[],cur=new Set();
+ Object.keys(LISTS).forEach(p=>db[LISTS[p]].forEach(x=>{const k=keyOf(p,x);cur.add(k);if((x.u||1)>since){const d={...x};delete d.u;out.push({id:k,kind:KIND[p],data:d,deleted:false,updated_at:iso(x.u||1)})}}));
+ db.tomb.forEach(t=>{if(t.u>since&&!cur.has(t.k)&&KIND[t.k[0]])out.push({id:t.k,kind:KIND[t.k[0]],data:{},deleted:true,updated_at:iso(t.u)})});
+ return out}
+function mergeRemote(rows){let changed=false;const tomb=new Map(db.tomb.map(t=>[t.k,t.u]));
+ rows.forEach(r=>{const p=String(r.id||"")[0],name=LISTS[p];if(!name||r.id[1]!==":")return;
+  const key=r.id.slice(2),list=db[name],ru=Date.parse(r.updated_at)||1,i=list.findIndex(x=>(p==="c"||p==="t"?x.n:x.id)===key),lu=i<0?0:(list[i].u||1),tu=tomb.get(r.id)||0;
+  if(ru<=Math.max(lu,tu))return;
+  if(r.deleted){if(i>=0){list.splice(i,1);changed=true}return}
+  const it=(p==="e"?cleanE:p==="i"?cleanI:cleanMeta)([r.data||{}],[])[0];if(!it)return;
+  if(p==="e"||p==="i")it.id=key;else it.n=key;it.u=ru;
+  if(i>=0)list[i]=it;else list.push(it);db.tomb=db.tomb.filter(t=>t.k!==r.id);changed=true});
+ if(changed){saveLocal();if(!$("#modal").innerHTML)render()}}
+async function sync(){if(!auth)return;if(syncing){again=true;return}syncing=true;syncMsg="Syncing…";paint();
+ try{const tk=await token(),start=Date.now(),st=sget();let rows=[];
+  for(let off=0;;off+=1000){const r=await api("/rest/v1/ledger_items?select=id,kind,data,deleted,updated_at&order=id&limit=1000&offset="+off,{},tk);if(!r.ok)throw new Error("pull "+r.status);const p=await r.json();rows=rows.concat(p);if(p.length<1000)break}
+  mergeRemote(rows);
+  const out=collect(st.pushed||0);
+  for(let i=0;i<out.length;i+=200){const r=await api("/rest/v1/ledger_items?on_conflict=user_id,id",{method:"POST",headers:{Prefer:"resolution=merge-duplicates,return=minimal"},body:JSON.stringify(out.slice(i,i+200))},tk);if(!r.ok)throw new Error("push "+r.status+" "+(await r.text()).slice(0,100))}
+  db.tomb=db.tomb.filter(t=>t.u>start);saveLocal();sset({pushed:start});
+  syncMsg="Synced "+new Date().toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"})}
+ catch(e){const m=String(e.message);syncMsg=m==="signed-out"?"Signed out. Please sign in again.":/^(pull|push)/.test(m)?"Sync error: "+m:"Offline. Will sync when you are back online."
+  if(m==="signed-out"&&tab==="bak"&&!$("#modal").innerHTML)render()}
+ finally{syncing=false;paint();if(again){again=false;setTimeout(sync,300)}}}
+function schedSync(){if(!auth)return;clearTimeout(stimer);stimer=setTimeout(sync,1500)}
+window.addEventListener("online",()=>sync());
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
+
 document.addEventListener("click",e=>{
  if(e.target.closest("#modal"))return;
  if(e.target.closest("[data-add]")){form(tab==="inv"?"i":"e");return}
@@ -196,16 +255,17 @@ document.addEventListener("click",e=>{
  const tp=e.target.closest("[data-top]");if(tp){topup(tp.dataset.top);return}
  const ed=e.target.closest("[data-edit]");if(ed){const p=ed.dataset.edit.split(":"),k=p[0],i=p.slice(1).join(":");form(k,(k==="e"?db.expenses:db.invest).find(r=>r.id===i));return}
  const dl=e.target.closest("[data-del]");if(dl){const p=dl.dataset.del.split(":"),k=p[0],nm=p.slice(1).join(":");
-  if(db[k].length<=1)return toast("Keep at least one");confirmBox("Delete “"+nm+"”? Existing entries keep the name.",()=>{db[k]=db[k].filter(m=>m.n!==nm);save();render()});return}
+  if(db[k].length<=1)return toast("Keep at least one");confirmBox("Delete “"+nm+"”? Existing entries keep the name.",()=>{db[k]=db[k].filter(m=>m.n!==nm);db.tomb.push({k:(k==="cats"?"c:":"t:")+nm,u:Date.now()});save();render()});return}
  const a=e.target.closest("[data-a]");if(!a)return;const v=a.dataset.a;
- if(v==="gobak"){tab="bak";render()}else if(v==="prev")shift(-1);else if(v==="next")shift(1);
+ if(v==="signin"||v==="signup")doAuth(v);else if(v==="syncnow")sync();else if(v==="signout"){auth=null;writeAuth(null);syncMsg="";render()}
+ else if(v==="gobak"){tab="bak";render()}else if(v==="prev")shift(-1);else if(v==="next")shift(1);
  else if(v==="expjson")showOut("Backup (JSON)",JSON.stringify({app:"ledger",v:2,...db}),"ledger-backup.json");
  else if(v==="expcsv")showOut("Export (CSV)",csv(),"ledger.csv");
  else if(v==="imp"){let o;try{o=JSON.parse($("#imp").value)}catch(x){return toast("That is not valid JSON")}
   if(!o||(!Array.isArray(o.expenses)&&!Array.isArray(o.invest)))return toast("No ledger data found");
-  confirmBox("Replace all saved data with this backup?",()=>{db={expenses:cleanE(o.expenses),invest:cleanI(o.invest),cats:cleanMeta(o.cats,DC),types:cleanMeta(o.types,DT)};save();render();toast("Restored")})}
- else if(v==="wipe")confirmBox("Erase all expenses and investments?",()=>{db.expenses=[];db.invest=[];save();render()})});
-load();render();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
+  confirmBox("Replace all saved data with this backup?",()=>{const n=Date.now(),old=[...db.expenses.map(x=>"e:"+x.id),...db.invest.map(x=>"i:"+x.id),...db.cats.map(x=>"c:"+x.n),...db.types.map(x=>"t:"+x.n)];const nd={expenses:cleanE(o.expenses),invest:cleanI(o.invest),cats:cleanMeta(o.cats,DC),types:cleanMeta(o.types,DT),tomb:[]};[nd.expenses,nd.invest,nd.cats,nd.types].forEach(l=>l.forEach(x=>{x.u=n}));const keep=new Set([...nd.expenses.map(x=>"e:"+x.id),...nd.invest.map(x=>"i:"+x.id),...nd.cats.map(x=>"c:"+x.n),...nd.types.map(x=>"t:"+x.n)]);nd.tomb=old.filter(k=>!keep.has(k)).map(k=>({k,u:n}));db=nd;save();render();toast("Restored")})}
+ else if(v==="wipe")confirmBox("Erase all expenses and investments?",()=>{const n=Date.now();db.expenses.forEach(x=>db.tomb.push({k:"e:"+x.id,u:n}));db.invest.forEach(x=>db.tomb.push({k:"i:"+x.id,u:n}));db.expenses=[];db.invest=[];save();render()})});
+auth=readAuth();load();render();if(auth)sync();try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 try{if("serviceWorker" in navigator&&/^https?:/.test(location.protocol)){navigator.serviceWorker.register("sw.js").catch(()=>{})}}catch(e){}
 </script>
 </body>
