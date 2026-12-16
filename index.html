@@ -27,7 +27,7 @@ h1{font-size:28px;margin:6px 2px 14px;letter-spacing:-.5px}
 .crow{padding:9px 0}.amt{font-weight:600;white-space:nowrap}.pos{color:var(--good)}.neg{color:var(--bad)}
 .donut{width:96px;height:96px;border-radius:50%;position:relative;flex:none}.donut::after{content:"";position:absolute;inset:16px;border-radius:50%;background:var(--card)}
 .item{display:flex;gap:12px;align-items:center;padding:10px 0;width:100%;background:none;border:0;border-top:1px solid var(--line);color:inherit;text-align:left;font:inherit}
-.list>:first-child{border-top:0}.irow{display:flex;align-items:center;border-top:1px solid var(--line)}.irow .item{border-top:0}.plus{flex:none;width:40px;height:40px;border-radius:13px;border:0;background:var(--chip);color:var(--ink);font-size:20px;margin-left:4px}
+.swp{position:relative;overflow:hidden;border-top:1px solid var(--line)}.swp .sa{position:absolute;right:0;top:0;bottom:0;width:150px;display:flex}.swp .sa button{flex:1;border:0;color:#fff;font:600 15px system-ui,sans-serif}.swp .sa .e{background:#0a84ff}.swp .sa .d{background:#ff3b30}.swp .sin{position:relative;background:var(--card);touch-action:pan-y;transition:transform .22s ease}.swp.drag .sin{transition:none}.swp .item{border-top:0}.toast button{background:none;border:0;color:inherit;font:inherit;font-weight:700;margin-left:12px;text-decoration:underline}.list>:first-child{border-top:0}.irow{display:flex;align-items:center;border-top:1px solid var(--line)}.irow .item{border-top:0}.plus{flex:none;width:40px;height:40px;border-radius:13px;border:0;background:var(--chip);color:var(--ink);font-size:20px;margin-left:4px}
 .dh{font-size:13px;color:var(--mut);margin:14px 0 2px;font-weight:600}
 .tabs{display:flex;gap:6px;background:var(--card);border-radius:18px;padding:5px;margin-bottom:14px;box-shadow:var(--sh)}
 .tabs button{flex:1;height:46px;border:0;border-radius:14px;background:none;color:var(--mut);font:inherit;font-size:14px;font-weight:600}
@@ -92,7 +92,8 @@ let db={expenses:[],invest:[],cats:clone(DC),types:clone(DT),tomb:[]},canSave=tr
 function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);db={expenses:cleanE(o.expenses),invest:cleanI(o.invest),cats:cleanMeta(o.cats,DC),types:cleanMeta(o.types,DT),tomb:cleanT(o.tomb)}}localStorage.setItem(KEY+".t","1");localStorage.removeItem(KEY+".t")}catch(e){canSave=false}}
 function saveLocal(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){canSave=false;toast("Could not save on this device");render()}}
 function save(){saveLocal();schedSync()}
-function toast(m){const t=document.createElement("span");t.className="toast";t.textContent=m;const h=$("#tt");h.innerHTML="";h.appendChild(t);setTimeout(()=>{if(t.parentNode)t.remove()},2200)}
+function toast(m,undo){const t=document.createElement("span");t.className="toast";t.textContent=m;if(undo){const b=document.createElement("button");b.textContent="Undo";b.onclick=()=>{t.remove();undo()};t.appendChild(b)}const h=$("#tt");h.innerHTML="";h.appendChild(t);setTimeout(()=>{if(t.parentNode)t.remove()},undo?5000:2200)}
+const swipe=(key,inner)=>'<div class="swp" data-sw="'+esc(key)+'"><div class="sa"><button class="e" data-edit="'+esc(key)+'">Edit</button><button class="d" data-rm="'+esc(key)+'">Delete</button></div><div class="sin">'+inner+'</div></div>'
 function shift(d){const p=month.split("-").map(Number);month=ym(new Date(p[0],p[1]-1+d,1));render()}
 const monthLabel=()=>{const p=month.split("-").map(Number);return new Date(p[0],p[1]-1,1).toLocaleString("en-IN",{month:"long",year:"numeric"})};
 
@@ -106,8 +107,8 @@ function renderExp(){
  if(!list.length)return h+'<div class="empty">Tap + to log your first expense of the month.</div>';
  h+='<div class="card list">';let last="";
  list.forEach(e=>{if(e.date!==last){last=e.date;h+='<div class="dh">'+esc(new Date(e.date+"T00:00").toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"}))+'</div>'}
-  const m=meta(db.cats,e.cat);h+='<button class="item" data-edit="e:'+esc(e.id)+'">'+icon(m)+'<span class="sp"><div>'+esc(e.note||e.cat)+'</div><div class="mut">'+esc(e.cat)+' · '+esc(e.method)+'</div></span><span class="amt">'+inr(e.amt)+'</span><span class="mut" aria-hidden="true">✎</span></button>'});
- return h+'</div><p class="mut" style="text-align:center">Tap any entry to edit or delete it.</p>'}
+  const m=meta(db.cats,e.cat);h+=swipe("e:"+e.id,'<button class="item" data-edit="e:'+esc(e.id)+'">'+icon(m)+'<span class="sp"><div>'+esc(e.note||e.cat)+'</div><div class="mut">'+esc(e.cat)+' · '+esc((METH.find(x=>x[0]===e.method)||["",""])[1])+' '+esc(e.method)+'</div></span><span class="amt">'+inr(e.amt)+'</span></button>')});
+ return h+'</div><p class="mut" style="text-align:center">Swipe left on an entry to edit or delete. Tap to open.</p>'}
 
 function renderInv(){
  const L=db.invest,inv=L.reduce((s,x)=>s+x.invested,0),cur=L.reduce((s,x)=>s+x.value,0),pl=cur-inv,pct=inv?pl/inv*100:0;
@@ -117,8 +118,8 @@ function renderInv(){
  h+='<div class="card"><div class="row"><div class="sp"><b>Allocation</b><div class="mut">by current value</div></div>'+donut(al.map(([t,v])=>[t,v,meta(db.types,t).c]),cur)+'</div><div style="margin-top:8px">'
   +al.map(([t,v])=>{const m=meta(db.types,t);return '<div class="crow"><div class="row">'+icon(m)+'<span class="sp"><div>'+esc(t)+'</div><div class="mut">'+(cur?Math.round(v/cur*100):0)+'%</div></span><span class="amt">'+inr(v)+'</span></div></div>'}).join("")+'</div></div><div class="card list">';
  L.slice().sort((a,b)=>b.value-a.value).forEach(x=>{const g=x.value-x.invested,p=x.invested?g/x.invested*100:0,m=meta(db.types,x.type);
-  h+='<div class="irow"><button class="item" data-edit="i:'+esc(x.id)+'">'+icon(m)+'<span class="sp"><div>'+esc(x.name)+'</div><div class="mut">Invested '+inr(x.invested)+(x.hist.length?' · '+x.hist.length+' top-up'+(x.hist.length>1?"s":""):"")+'</div></span><span style="text-align:right"><div class="amt">'+inr(x.value)+'</div><div class="'+(g>=0?"pos":"neg")+'" style="font-size:13px">'+(g>=0?"+":"")+p.toFixed(1)+'%</div></span></button><button class="plus" data-top="'+esc(x.id)+'" aria-label="Add money to '+esc(x.name)+'">＋</button></div>'});
- return h+'</div><p class="mut" style="text-align:center">Tap a holding to edit or delete it. ＋ adds money.</p>'}
+  h+=swipe("i:"+x.id,'<div class="irow"><button class="item" data-edit="i:'+esc(x.id)+'">'+icon(m)+'<span class="sp"><div>'+esc(x.type)+'</div><div class="mut">Invested '+inr(x.invested)+(x.hist.length?' · '+x.hist.length+' top-up'+(x.hist.length>1?"s":""):"")+'</div></span><span style="text-align:right"><div class="amt">'+inr(x.value)+'</div><div class="'+(g>=0?"pos":"neg")+'" style="font-size:13px">'+(g>=0?"+":"")+p.toFixed(1)+'%</div></span></button><button class="plus" data-top="'+esc(x.id)+'" aria-label="Add money to '+esc(x.type)+'">＋</button></div>')});
+ return h+'</div><p class="mut" style="text-align:center">Swipe left to edit or delete. Tap ＋ to add money.</p>'}
 
 function metaList(key,title){return '<div class="card"><b>'+title+'</b><div class="list">'+db[key].map(m=>'<div class="irow"><span class="item">'+icon(m)+'<span class="sp"><div>'+esc(m.n)+'</div></span></span><button class="x" data-del="'+key+':'+esc(m.n)+'" aria-label="Delete '+esc(m.n)+'">✕</button></div>').join("")+'</div><p class="mut">Add new ones with the “New” tile when logging.</p></div>'}
 function syncCard(){return auth?'<div class="card"><b>Cloud sync</b><p class="mut">Signed in as '+esc(auth.email)+'. Changes sync automatically when you are online.</p><p class="mut" id="sst">'+esc(syncMsg)+'</p><div class="btns"><button class="btn" data-a="syncnow">Sync now</button><button class="btn q" data-a="signout">Sign out</button></div></div>':'<div class="card"><b>Cloud sync</b><p class="mut">Sign in to back up your data and use it on other devices. Works offline and syncs when you are online.</p><label>Email</label><input id="em" type="email" autocomplete="username" inputmode="email" autocapitalize="off"><label>Password (6+ characters)</label><input id="pw" type="password" autocomplete="current-password"><div class="btns"><button class="btn q" data-a="signup">Create account</button><button class="btn" data-a="signin">Sign in</button></div><p class="mut" id="sst">'+esc(syncMsg)+'</p></div>'}
@@ -162,8 +163,8 @@ function form(kind,x){
  const isE=kind==="e",n=!x;
  x=x||(isE?{amt:"",cat:db.cats[0].n,method:"UPI",note:"",date:ymd(new Date())}:{name:"",type:db.types[0].n,invested:"",value:"",date:ymd(new Date()),hist:[]});
  sheet('<b style="font-size:18px">'+(n?"Add ":"Edit ")+(isE?"expense":"investment")+'</b>'+(isE
-  ?'<label>Amount</label><input id="f1" class="amtin" inputmode="decimal" value="'+esc(x.amt)+'" placeholder="₹0"><label>Category</label><div id="pk"></div><label>Paid via</label><div class="seg" id="mt">'+METH.map(m=>'<button type="button" data-v="'+m[0]+'" class="'+(m[0]===x.method?"on":"")+'">'+m[1]+' '+m[0]+'</button>').join("")+'</div><label>Note</label><input id="f2" value="'+esc(x.note)+'" placeholder="Optional"><label>Date</label><input id="f3" type="date" value="'+esc(x.date)+'">'
-  :'<label>Name</label><input id="f1" value="'+esc(x.name)+'" placeholder="e.g. Nifty 50 index fund"><label>Type</label><div id="pk"></div><label>Amount invested (₹)</label><input id="f2" inputmode="decimal" value="'+esc(x.invested)+'"><label>Current value (₹)</label><input id="f3" inputmode="decimal" value="'+esc(x.value)+'" placeholder="Same as invested if blank"><label>Date</label><input id="f4" type="date" value="'+esc(x.date)+'">'+(n?"":'<div class="btns"><button type="button" class="btn q" id="tp">＋ Add money</button></div>'))
+  ?'<label>Amount</label><input id="f1" class="amtin" inputmode="decimal" value="'+esc(x.amt)+'" placeholder="₹0"><label>Paid via</label><div class="seg" id="mt">'+METH.map(m=>'<button type="button" data-v="'+m[0]+'" class="'+(m[0]===x.method?"on":"")+'">'+m[1]+' '+m[0]+'</button>').join("")+'</div><label>Category</label><div id="pk"></div><label>Note</label><input id="f2" value="'+esc(x.note)+'" placeholder="Optional"><label>Date</label><input id="f3" type="date" value="'+esc(x.date)+'">'
+  :'<label>Category</label><div id="pk"></div><label>Amount invested (₹)</label><input id="f2" class="amtin" inputmode="decimal" value="'+esc(x.invested)+'" placeholder="₹0"><label>Current value (₹)</label><input id="f3" inputmode="decimal" value="'+esc(x.value)+'" placeholder="Same as invested if blank"><label>Date</label><input id="f4" type="date" value="'+esc(x.date)+'">'+(n?"":'<div class="btns"><button type="button" class="btn q" id="tp">＋ Add money</button></div>'))
   +'<div class="btns">'+(n?"":'<button class="btn d" id="del">Delete</button>')+'<button class="btn q" id="cx">Cancel</button><button class="btn" id="ok">Save</button></div>');
  const pk=mountPicker($("#pk"),isE?"cats":"types",isE?x.cat:x.type);let method=x.method;
  if(isE)$("#mt").onclick=e=>{const b=e.target.closest("button");if(!b)return;method=b.dataset.v;$("#mt").querySelectorAll("button").forEach(k=>k.classList.toggle("on",k===b))};
@@ -172,8 +173,10 @@ function form(kind,x){
  $("#ok").onclick=()=>{
   if(isE){const a=num($("#f1").value);if(a<=0)return toast("Enter an amount");const r={id:x.id||uid(),amt:a,cat:pk.get(),method,note:$("#f2").value.trim().slice(0,120),date:$("#f3").value||ymd(new Date()),u:Date.now()};
    upsert(db.expenses,r);month=r.date.slice(0,7)}
-  else{const nm=$("#f1").value.trim();if(!nm)return toast("Enter a name");const i=num($("#f2").value);if(i<=0)return toast("Enter amount invested");const v=$("#f3").value===""?i:num($("#f3").value);
-   upsert(db.invest,{id:x.id||uid(),name:nm.slice(0,60),type:pk.get(),invested:i,value:v,date:$("#f4").value||ymd(new Date()),hist:x.hist||[],u:Date.now()})}
+  else{const i=num($("#f2").value);if(i<=0)return toast("Enter amount invested");const v=$("#f3").value===""?i:num($("#f3").value),ty=pk.get(),dt=$("#f4").value||ymd(new Date());
+   const same=n&&db.invest.find(r=>r.type===ty);
+   if(same){same.invested+=i;same.value=$("#f3").value===""?same.value+i:same.value+v;same.hist=(same.hist||[]).concat([{d:dt,a:i}]);same.u=Date.now();toast("Added "+inr(i)+" to "+ty)}
+   else upsert(db.invest,{id:x.id||uid(),name:ty.slice(0,60),type:ty,invested:i,value:v,date:dt,hist:x.hist||[],u:Date.now()})}
   save();closeSheet();render()};
 }
 
@@ -248,12 +251,27 @@ function schedSync(){if(!auth)return;clearTimeout(stimer);stimer=setTimeout(sync
 window.addEventListener("online",()=>sync());
 document.addEventListener("visibilitychange",()=>{if(!document.hidden)sync()});
 
+/* iOS-style swipe-to-reveal */
+(()=>{let row=null,sx=0,sy=0,base=0,dx=0,mode="",moved=false;const W=150,open=()=>document.querySelector(".swp.open");
+ const setX=(r,x)=>{r.querySelector(".sin").style.transform=x?"translateX("+x+"px)":""};
+ const closeAll=(except)=>document.querySelectorAll(".swp.open").forEach(r=>{if(r!==except){r.classList.remove("open");setX(r,0)}});
+ document.addEventListener("pointerdown",e=>{const r=e.target.closest(".swp");if(!r||e.target.closest(".sa")||e.target.closest("[data-top]")){if(!e.target.closest(".sa"))closeAll();return}
+  closeAll(r);row=r;sx=e.clientX;sy=e.clientY;base=r.classList.contains("open")?-W:0;dx=0;mode="";moved=false});
+ document.addEventListener("pointermove",e=>{if(!row)return;const mx=e.clientX-sx,my=e.clientY-sy;
+  if(!mode){if(Math.abs(mx)<6&&Math.abs(my)<6)return;mode=Math.abs(mx)>Math.abs(my)?"h":"v";if(mode==="h"){row.classList.add("drag");try{row.setPointerCapture&&row.setPointerCapture(e.pointerId)}catch(_){}}}
+  if(mode!=="h")return;moved=true;dx=Math.max(-W-30,Math.min(0,base+mx));setX(row,dx)});
+ const end=()=>{if(!row)return;const r=row;row=null;r.classList.remove("drag");if(mode==="h"){const o=dx<-W/2;r.classList.toggle("open",o);setX(r,o?-W:0)}};
+ document.addEventListener("pointerup",end);document.addEventListener("pointercancel",end);
+ document.addEventListener("click",e=>{const o=e.target.closest(".swp.open");if(o&&e.target.closest(".sin")&&!e.target.closest("[data-top]")){e.stopPropagation();e.preventDefault();o.classList.remove("open");setX(o,0);return}if(moved){moved=false;if(e.target.closest(".sin")){e.stopPropagation();e.preventDefault()}}},true);
+})();
+
 document.addEventListener("click",e=>{
  if(e.target.closest("#modal"))return;
  if(e.target.closest("[data-add]")){form(tab==="inv"?"i":"e");return}
  const t=e.target.closest(".tabs [data-t]");if(t){tab=t.dataset.t;render();return}
  const tp=e.target.closest("[data-top]");if(tp){topup(tp.dataset.top);return}
  const ed=e.target.closest("[data-edit]");if(ed){const p=ed.dataset.edit.split(":"),k=p[0],i=p.slice(1).join(":");form(k,(k==="e"?db.expenses:db.invest).find(r=>r.id===i));return}
+ const rm=e.target.closest("[data-rm]");if(rm){const k=rm.dataset.rm,t=k[0],id=k.slice(2),L=t==="e"?db.expenses:db.invest,r=L.find(z=>z.id===id);if(r){const i=L.indexOf(r);L.splice(i,1);db.tomb.push({k,u:Date.now()});save();render();toast("Deleted",()=>{L.splice(Math.min(i,L.length),0,{...r,u:Date.now()});db.tomb=db.tomb.filter(z=>z.k!==k);save();render()})}return}
  const dl=e.target.closest("[data-del]");if(dl){const p=dl.dataset.del.split(":"),k=p[0],nm=p.slice(1).join(":");
   if(db[k].length<=1)return toast("Keep at least one");confirmBox("Delete “"+nm+"”? Existing entries keep the name.",()=>{db[k]=db[k].filter(m=>m.n!==nm);db.tomb.push({k:(k==="cats"?"c:":"t:")+nm,u:Date.now()});save();render()});return}
  const a=e.target.closest("[data-a]");if(!a)return;const v=a.dataset.a;

@@ -1,4 +1,4 @@
-const C="ledger-v3",F=["./","index.html","manifest.webmanifest"];
+const C="ledger-v4",F=["./","index.html","manifest.webmanifest"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 // network first so updates arrive, cache fallback so it works offline
