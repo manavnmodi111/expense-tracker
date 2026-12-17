@@ -6,6 +6,11 @@
 <title>Ledger: expenses and investments</title>
 <meta name="claude:search" content="A private offline money tracker. Log daily expenses with icon-based categories you can create yourself, see where money went on a donut chart, and track investments such as SIPs, stocks and deposits with top-ups, current value and gain or loss. Data stays on the device, with JSON and CSV backup. Similar to a simple expense manager or portfolio tracker.">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Ledger">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="favicon.png">
 <meta name="theme-color" content="#14532d">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
@@ -13,7 +18,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#0e1110;--card:#181c1a;--ink:#eef1ee;--mut:#9aa19d;--line:#262b28;--acc:#4ade80;--accInk:#06210f;--bad:#ff8a7a;--good:#6ee79a;--chip:#222724;--sh:none}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,system-ui,"Segoe UI",sans-serif;overflow-x:hidden;-webkit-text-size-adjust:100%}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-main{max-width:560px;margin:0 auto;padding:16px 16px 40px}
+main{max-width:560px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}html,body{overscroll-behavior-y:none}
 h1{font-size:28px;margin:6px 2px 14px;letter-spacing:-.5px}
 .card{background:var(--card);border-radius:22px;padding:16px;margin-bottom:14px;box-shadow:var(--sh)}
 .mut{color:var(--mut);font-size:14px}.row{display:flex;align-items:center;gap:12px}.sp{flex:1;min-width:0}.sp>div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -28,6 +33,16 @@ h1{font-size:28px;margin:6px 2px 14px;letter-spacing:-.5px}
 .donut{width:96px;height:96px;border-radius:50%;position:relative;flex:none}.donut::after{content:"";position:absolute;inset:16px;border-radius:50%;background:var(--card)}
 .item{display:flex;gap:12px;align-items:center;padding:10px 0;width:100%;background:none;border:0;border-top:1px solid var(--line);color:inherit;text-align:left;font:inherit}
 .swp{position:relative;overflow:hidden;border-top:1px solid var(--line)}.swp .sa{position:absolute;right:0;top:0;bottom:0;width:150px;display:flex}.swp .sa button{flex:1;border:0;color:#fff;font:600 15px system-ui,sans-serif}.swp .sa .e{background:#0a84ff}.swp .sa .d{background:#ff3b30}.swp .sin{position:relative;background:var(--card);touch-action:pan-y;transition:transform .22s ease}.swp.drag .sin{transition:none}.swp .item{border-top:0}.toast button{background:none;border:0;color:inherit;font:inherit;font-weight:700;margin-left:12px;text-decoration:underline}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-top:10px}
+.cal .wd{font-size:11px;color:var(--mut);text-align:center;font-weight:600;padding-bottom:2px}
+.cal .d{border:0;border-radius:12px;aspect-ratio:1/1.12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;background:var(--bg);color:var(--ink);font:inherit;padding:0;position:relative}
+.cal .d b{font-size:14px;font-weight:600}.cal .d small{font-size:10px;font-weight:600;opacity:.85;line-height:1}
+.cal .d.hot{color:#fff}.cal .d.fut{opacity:.35}.cal .d.td b{text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:2px}
+.cal .d.on{box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--ink)}
+.calh{display:flex;justify-content:space-between;align-items:baseline}.legend{display:flex;gap:3px;align-items:center;font-size:11px;color:var(--mut)}.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.dayh{display:flex;align-items:baseline;justify-content:space-between;margin-bottom:4px}.dayh b{font-size:17px}
+.addday{width:100%;margin-top:10px;height:42px;border:1.5px dashed var(--line);background:none;border-radius:14px;color:var(--acc);font:inherit;font-weight:600}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}.stats div{background:#ffffff1f;border-radius:14px;padding:8px 10px}.stats small{display:block;font-size:11px;opacity:.8}.stats b{font-size:16px}
 /* smooth, app-like motion */
 *{-webkit-tap-highlight-color:transparent}
 html{-webkit-text-size-adjust:100%}
@@ -112,7 +127,7 @@ const sumBy=(a,f,k)=>{const o={};a.forEach(x=>{o[f(x)]=(o[f(x)]||0)+k(x)});retur
 const icon=m=>'<span class="ic" style="background:'+m.c+'26">'+esc(m.i)+'</span>';
 const donut=(items,total)=>{let acc=0;const st=total>0?items.map(([,v,c])=>{const a=acc/total*100;acc+=v;return c+" "+a+"% "+acc/total*100+"%"}).join(","):"var(--chip) 0 100%";return '<div class="donut" style="background:conic-gradient('+st+')" role="img" aria-label="Spending split"></div>'};
 
-let db={expenses:[],invest:[],cats:clone(DC),types:clone(DT),tomb:[]},canSave=true,tab="exp",month=ym(new Date());
+let db={expenses:[],invest:[],cats:clone(DC),types:clone(DT),tomb:[]},canSave=true,tab="exp",month=ym(new Date()),sel=ymd(new Date());
 
 function load(){try{const s=localStorage.getItem(KEY);if(s){const o=JSON.parse(s);db={expenses:cleanE(o.expenses),invest:cleanI(o.invest),cats:cleanMeta(o.cats,DC),types:cleanMeta(o.types,DT),tomb:cleanT(o.tomb)}}localStorage.setItem(KEY+".t","1");localStorage.removeItem(KEY+".t")}catch(e){canSave=false}}
 function saveLocal(){if(!canSave)return;try{localStorage.setItem(KEY,JSON.stringify(db))}catch(e){canSave=false;toast("Could not save on this device");render()}}
@@ -120,25 +135,46 @@ function save(){saveLocal();schedSync()}
 function toast(m,undo){const t=document.createElement("span");t.className="toast";t.textContent=m;if(undo){const b=document.createElement("button");b.textContent="Undo";b.onclick=()=>{t.remove();undo()};t.appendChild(b)}const h=$("#tt");h.innerHTML="";h.appendChild(t);setTimeout(()=>{if(t.parentNode)t.remove()},undo?5000:2200)}
 const swipe=(key,inner)=>'<div class="swp" data-sw="'+esc(key)+'"><div class="sa"><button class="e" data-edit="'+esc(key)+'">Edit</button><button class="d" data-rm="'+esc(key)+'">Delete</button></div><div class="sin">'+inner+'</div></div>'
 let anim=false;const lastBig={};
-function shift(d){const p=month.split("-").map(Number);month=ym(new Date(p[0],p[1]-1+d,1));anim=true;render()}
+function shift(d){const p=month.split("-").map(Number);month=ym(new Date(p[0],p[1]-1+d,1));const td=ymd(new Date());sel=td.startsWith(month)?td:null;anim=true;render()}
 const monthLabel=()=>{const p=month.split("-").map(Number);return new Date(p[0],p[1]-1,1).toLocaleString("en-IN",{month:"long",year:"numeric"})};
 
+const kfmt=n=>n>=1e5?(n/1e5).toFixed(n>=1e6?0:1).replace(/\.0$/,"")+"L":n>=1000?(n/1000).toFixed(n>=1e4?0:1).replace(/\.0$/,"")+"k":String(Math.round(n));
+const dLabel=d=>new Date(d+"T00:00").toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"short"});
+function expRow(e){const m=meta(db.cats,e.cat);return swipe("e:"+e.id,'<button class="item" data-edit="e:'+esc(e.id)+'">'+icon(m)+'<span class="sp"><div>'+esc(e.note||e.cat)+'</div><div class="mut">'+esc(e.cat)+' · '+esc((METH.find(x=>x[0]===e.method)||["",""])[1])+' '+esc(e.method)+'</div></span><span class="amt">'+inr(e.amt)+'</span></button>')}
 function renderExp(){
- const list=db.expenses.filter(e=>e.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date)||b.id.localeCompare(a.id));
+ const list=db.expenses.filter(e=>e.date.startsWith(month)).sort((a,b)=>b.date.localeCompare(a.date)||(b.u||0)-(a.u||0));
  const total=list.reduce((s,e)=>s+e.amt,0),byM=sumBy(list,e=>e.method,e=>e.amt),byC=sumBy(list,e=>e.cat,e=>e.amt);
+ const td=ymd(new Date()),[Y,M]=month.split("-").map(Number),days=new Date(Y,M,0).getDate(),isCur=td.startsWith(month);
+ const per={};list.forEach(e=>per[e.date]=(per[e.date]||0)+e.amt);
+ const elapsed=isCur?+td.slice(8):(month<td.slice(0,7)?days:0),avg=elapsed?total/elapsed:0,today=per[td]||0;
  let h='<div class="nav"><button data-a="prev" aria-label="Previous month">‹</button><b>'+esc(monthLabel())+'</b><button data-a="next" aria-label="Next month">›</button></div>';
- h+='<div class="card hero"><div class="mut">Spent this month</div><div class="big">'+inr(total)+'</div><div class="chips">'+(byM.length?byM.map(([m,v])=>'<span class="chip">'+esc((METH.find(x=>x[0]===m)||[0,"💳"])[1])+' '+esc(m)+' '+inr(v)+'</span>').join(""):'<span class="chip">No payments yet</span>')+'</div></div>';
+ h+='<div class="card hero"><div class="mut">Spent this month</div><div class="big">'+inr(total)+'</div><div class="stats">'
+  +(isCur?'<div><small>Today</small><b>'+inr(today)+'</b></div>':'<div><small>Days spent</small><b>'+Object.keys(per).length+'</b></div>')
+  +'<div><small>Daily avg</small><b>'+inr(Math.round(avg))+'</b></div><div><small>Entries</small><b>'+list.length+'</b></div></div>'
+  +(byM.length?'<div class="chips">'+byM.map(([m,v])=>'<span class="chip">'+esc((METH.find(x=>x[0]===m)||[0,"💳"])[1])+' '+esc(m)+' '+inr(v)+'</span>').join("")+'</div>':'')+'</div><!--he-->';
+ // calendar
+ const mx=Math.max(1,...Object.values(per)),first=(new Date(Y,M-1,1).getDay()+6)%7;
+ h+='<div class="card"><div class="calh"><b>Daily spend</b><span class="legend">less <i style="background:var(--bg)"></i><i style="background:rgba(22,163,74,.35)"></i><i style="background:rgba(22,163,74,.65)"></i><i style="background:rgba(21,128,61,.95)"></i> more</span></div><div class="cal">'
+  +["M","T","W","T","F","S","S"].map(x=>'<div class="wd">'+x+'</div>').join("")+'<div></div>'.repeat(first);
+ for(let d=1;d<=days;d++){const k=month+"-"+String(d).padStart(2,"0"),v=per[k]||0,r=v/mx,al=v?.22+.73*Math.sqrt(r):0;
+  h+='<button class="d'+(al>.5?" hot":"")+(k===td?" td":"")+(k>td?" fut":"")+(k===sel?" on":"")+'" data-day="'+k+'" aria-label="'+esc(dLabel(k))+', '+inr(v)+'"'+(v?' style="background:rgba(21,128,61,'+al.toFixed(2)+')"':'')+'><b>'+d+'</b>'+(v?'<small>'+kfmt(v)+'</small>':'')+'</button>'}
+ h+='</div></div>';
+ // selected day or full month
+ if(sel&&sel.startsWith(month)){const dl=list.filter(e=>e.date===sel),dt=dl.reduce((s,e)=>s+e.amt,0);
+  h+='<div class="card list"><div class="dayh"><b>'+(sel===td?"Today":esc(dLabel(sel)))+'</b><span class="amt">'+inr(dt)+'</span></div>'
+   +(dl.length?dl.map(expRow).join(""):'<p class="mut" style="margin:8px 0">Nothing spent '+(sel===td?"today":"this day")+'.</p>')
+   +'<button class="addday" data-add="1">＋ Add for '+(sel===td?"today":esc(new Date(sel+"T00:00").toLocaleDateString("en-IN",{day:"numeric",month:"short"})))+'</button>'
+   +(list.length>dl.length?'<button class="addday" style="border-style:solid;color:var(--mut)" data-day="'+sel+'">Show all of '+esc(monthLabel())+'</button>':'')+'</div>'}
+ else if(list.length){h+='<div class="card list">';let last="";
+  list.forEach(e=>{if(e.date!==last){last=e.date;h+='<div class="dh">'+esc(new Date(e.date+"T00:00").toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"}))+' · '+inr(per[e.date])+'</div>'}h+=expRow(e)});h+='</div>'}
+ else h+='<div class="empty">No expenses this month. Tap a day to add one.</div>';
  if(byC.length){h+='<div class="card"><div class="row"><div class="sp"><b>Where it went</b><div class="mut">'+byC.length+(byC.length===1?" category":" categories")+' · top: '+esc(byC[0][0])+'</div></div>'+donut(byC.map(([c,v])=>[c,v,meta(db.cats,c).c]),total)+'</div><div style="margin-top:8px">'
   +byC.map(([c,v])=>{const m=meta(db.cats,c);return '<div class="crow"><div class="row">'+icon(m)+'<span class="sp"><div>'+esc(c)+'</div><div class="mut">'+Math.round(v/total*100)+'% of spend</div></span><span class="amt">'+inr(v)+'</span></div><div class="bar"><i style="width:'+v/total*100+'%;background:'+m.c+'"></i></div></div>'}).join("")+'</div></div>'}
- if(!list.length)return h+'<div class="empty">Tap + to log your first expense of the month.</div>';
- h+='<div class="card list">';let last="";
- list.forEach(e=>{if(e.date!==last){last=e.date;h+='<div class="dh">'+esc(new Date(e.date+"T00:00").toLocaleDateString("en-IN",{weekday:"short",day:"numeric",month:"short"}))+'</div>'}
-  const m=meta(db.cats,e.cat);h+=swipe("e:"+e.id,'<button class="item" data-edit="e:'+esc(e.id)+'">'+icon(m)+'<span class="sp"><div>'+esc(e.note||e.cat)+'</div><div class="mut">'+esc(e.cat)+' · '+esc((METH.find(x=>x[0]===e.method)||["",""])[1])+' '+esc(e.method)+'</div></span><span class="amt">'+inr(e.amt)+'</span></button>')});
- return h+'</div><p class="mut" style="text-align:center">Swipe left on an entry to edit or delete. Tap to open.</p>'}
+ return h+'<p class="mut" style="text-align:center">Tap a day to see it. Swipe an entry left to edit or delete.</p>'}
 
 function renderInv(){
  const L=db.invest,inv=L.reduce((s,x)=>s+x.invested,0),cur=L.reduce((s,x)=>s+x.value,0),pl=cur-inv,pct=inv?pl/inv*100:0;
- let h='<div class="card hero"><div class="mut">Current value</div><div class="big">'+inr(cur)+'</div><div class="chips"><span class="chip">Invested '+inr(inv)+'</span><span class="chip'+(pl<0?" neg":"")+'">'+(pl>=0?"▲ ":"▼ ")+inr(Math.abs(pl))+' ('+pct.toFixed(1)+'%)</span></div></div>';
+ let h='<div class="card hero"><div class="mut">Current value</div><div class="big">'+inr(cur)+'</div><div class="chips"><span class="chip">Invested '+inr(inv)+'</span><span class="chip'+(pl<0?" neg":"")+'">'+(pl>=0?"▲ ":"▼ ")+inr(Math.abs(pl))+' ('+pct.toFixed(1)+'%)</span></div></div><!--he-->';
  if(!L.length)return h+'<div class="empty">Tap + to add an investment: SIP, stock, FD, gold.</div>';
  const al=sumBy(L,x=>x.type,x=>x.value);
  h+='<div class="card"><div class="row"><div class="sp"><b>Allocation</b><div class="mut">by current value</div></div>'+donut(al.map(([t,v])=>[t,v,meta(db.types,t).c]),cur)+'</div><div style="margin-top:8px">'
@@ -159,8 +195,8 @@ function render(){
  h+=tab==="exp"?renderExp():tab==="inv"?renderInv():renderBak();
  const T=[["exp","💸 Expenses"],["inv","📈 Invest"],["bak","⚙️ More"]];
  const add=tab==="bak"?"":'<button class="addb" data-add="1">＋ Add '+(tab==="inv"?"investment":"expense")+'</button>';
- const cut=h.indexOf('<div class="card hero">'),endHero=cut<0?-1:h.indexOf('</div></div>',cut)+12;
- if(endHero>11)h=h.slice(0,endHero)+add+h.slice(endHero);else h+=add;
+ const endHero=h.indexOf('<!--he-->');
+ if(endHero>=0)h=h.slice(0,endHero)+add+h.slice(endHero);else h+=add;
  $("#app").innerHTML='<div class="tabs">'+T.map(t=>'<button data-t="'+t[0]+'" class="'+(t[0]===tab?"on":"")+'">'+t[1]+'</button>').join("")+'</div>'+h;
  const app=$("#app");if(anim){anim=false;app.classList.remove("in");void app.offsetWidth;app.classList.add("in");clearTimeout(app._t);app._t=setTimeout(()=>app.classList.remove("in"),900)}
  const b=app.querySelector(".big");if(b){const to=parseFloat(b.textContent.replace(/[^0-9.-]/g,""))||0,k=tab,from=lastBig[k];lastBig[k]=to;
@@ -190,7 +226,7 @@ function mountPicker(el,key,sel){
 
 function form(kind,x){
  const isE=kind==="e",n=!x;
- x=x||(isE?{amt:"",cat:db.cats[0].n,method:"UPI",note:"",date:ymd(new Date())}:{name:"",type:db.types[0].n,invested:"",value:"",date:ymd(new Date()),hist:[]});
+ x=x||(isE?{amt:"",cat:db.cats[0].n,method:"UPI",note:"",date:(sel&&sel<=ymd(new Date())?sel:ymd(new Date()))}:{name:"",type:db.types[0].n,invested:"",value:"",date:ymd(new Date()),hist:[]});
  sheet('<b style="font-size:18px">'+(n?"Add ":"Edit ")+(isE?"expense":"investment")+'</b>'+(isE
   ?'<label>Amount</label><input id="f1" class="amtin" inputmode="decimal" value="'+esc(x.amt)+'" placeholder="₹0"><label>Paid via</label><div class="seg" id="mt">'+METH.map(m=>'<button type="button" data-v="'+m[0]+'" class="'+(m[0]===x.method?"on":"")+'">'+m[1]+' '+m[0]+'</button>').join("")+'</div><label>Category</label><div id="pk"></div><label>Note</label><input id="f2" value="'+esc(x.note)+'" placeholder="Optional"><label>Date</label><input id="f3" type="date" value="'+esc(x.date)+'">'
   :'<label>Category</label><div id="pk"></div><label>Amount invested (₹)</label><input id="f2" class="amtin" inputmode="decimal" value="'+esc(x.invested)+'" placeholder="₹0"><label>Current value (₹)</label><input id="f3" inputmode="decimal" value="'+esc(x.value)+'" placeholder="Same as invested if blank"><label>Date</label><input id="f4" type="date" value="'+esc(x.date)+'">'+(n?"":'<div class="btns"><button type="button" class="btn q" id="tp">＋ Add money</button></div>'))
@@ -201,7 +237,7 @@ function form(kind,x){
  if(!n){$("#del").onclick=()=>confirmBox("Delete this entry?",()=>{const k=isE?"expenses":"invest";db[k]=db[k].filter(r=>r.id!==x.id);db.tomb.push({k:(isE?"e:":"i:")+x.id,u:Date.now()});save();render()});if(!isE)$("#tp").onclick=()=>topup(x.id)}
  $("#ok").onclick=()=>{
   if(isE){const a=num($("#f1").value);if(a<=0)return toast("Enter an amount");const r={id:x.id||uid(),amt:a,cat:pk.get(),method,note:$("#f2").value.trim().slice(0,120),date:$("#f3").value||ymd(new Date()),u:Date.now()};
-   upsert(db.expenses,r);month=r.date.slice(0,7)}
+   upsert(db.expenses,r);month=r.date.slice(0,7);sel=r.date}
   else{const i=num($("#f2").value);if(i<=0)return toast("Enter amount invested");const v=$("#f3").value===""?i:num($("#f3").value),ty=pk.get(),dt=$("#f4").value||ymd(new Date());
    const same=n&&db.invest.find(r=>r.type===ty);
    if(same){same.invested+=i;same.value=$("#f3").value===""?same.value+i:same.value+v;same.hist=(same.hist||[]).concat([{d:dt,a:i}]);same.u=Date.now();toast("Added "+inr(i)+" to "+ty)}
@@ -298,6 +334,7 @@ document.addEventListener("click",e=>{
  if(e.target.closest("#modal"))return;
  if(e.target.closest("[data-add]")){form(tab==="inv"?"i":"e");return}
  const t=e.target.closest(".tabs [data-t]");if(t){if(tab!==t.dataset.t){tab=t.dataset.t;anim=true;render()}return}
+ const dy=e.target.closest("[data-day]");if(dy){const k=dy.dataset.day;sel=(sel===k&&!dy.classList.contains("addday"))||dy.classList.contains("addday")?null:k;render();return}
  const tp=e.target.closest("[data-top]");if(tp){topup(tp.dataset.top);return}
  const ed=e.target.closest("[data-edit]");if(ed){const p=ed.dataset.edit.split(":"),k=p[0],i=p.slice(1).join(":");form(k,(k==="e"?db.expenses:db.invest).find(r=>r.id===i));return}
  const rm=e.target.closest("[data-rm]");if(rm){const k=rm.dataset.rm,t=k[0],id=k.slice(2),L=t==="e"?db.expenses:db.invest,r=L.find(z=>z.id===id);if(r){const row=rm.closest(".swp"),go=()=>{const i=L.indexOf(r);if(i<0)return;L.splice(i,1);db.tomb.push({k,u:Date.now()});save();render();toast("Deleted",()=>{L.splice(Math.min(i,L.length),0,{...r,u:Date.now()});db.tomb=db.tomb.filter(z=>z.k!==k);save();anim=true;render()})};
